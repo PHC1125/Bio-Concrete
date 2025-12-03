@@ -1,0 +1,133 @@
+// 预留脚本：可扩展移动端菜单、交互效果与轻度动画
+// 当前保持轻量，无阻塞
+
+// 激活导航：根据当前路径为对应链接设置 aria-current="page"
+(function activateNav() {
+  try {
+    var links = document.querySelectorAll('header nav a[href]');
+    var path = (location.pathname || '').split('/').pop() || 'index.html';
+    links.forEach(function(link) {
+      var href = (link.getAttribute('href') || '').trim();
+      if (href === path) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  } catch (e) {
+    // 忽略
+  }
+})();
+
+// 生成 PNG 封面并设置到首页视频（无需外部文件）
+(function generateVideoPoster() {
+  try {
+    var video = document.querySelector('main .video-wrap .video');
+    if (!video) return;
+    var existingPoster = (video.getAttribute('poster') || '').toLowerCase();
+    // 如果已经使用了PNG封面（用户提供），则不覆盖
+    if (existingPoster.endsWith('.png')) return;
+
+    var width = 1200, height = 630;
+    var canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext('2d');
+
+    // 背景渐变
+    var bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#0b0f14');
+    bg.addColorStop(1, '#182233');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // 曲线装饰
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = '#4cc9f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(80, 480);
+    ctx.bezierCurveTo(300, 220, 900, 220, 1120, 480);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(80, 520);
+    ctx.bezierCurveTo(300, 260, 900, 260, 1120, 520);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 播放框
+    var boxX = 460, boxY = 210, boxW = 280, boxH = 210, r = 14;
+    ctx.fillStyle = '#121822';
+    ctx.strokeStyle = 'rgba(255,255,255,.08)';
+    ctx.lineWidth = 2;
+    roundedRect(ctx, boxX, boxY, boxW, boxH, r);
+    ctx.fill();
+    ctx.stroke();
+
+    // 播放三角形（带渐变）
+    var grad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+    grad.addColorStop(0, '#4cc9f0');
+    grad.addColorStop(1, '#b5179e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(boxX + 115, boxY + 80);
+    ctx.lineTo(boxX + 200, boxY + 105);
+    ctx.lineTo(boxX + 115, boxY + 130);
+    ctx.closePath();
+    ctx.fill();
+
+    // 标题
+    ctx.fillStyle = '#e6eef8';
+    ctx.font = '600 34px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Biomimetic Concrete', width / 2, 520);
+    ctx.fillStyle = '#9fb1c6';
+    ctx.font = '20px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
+    ctx.fillText('MICP Demonstration', width / 2, 560);
+
+    // 输出 PNG 并设置 poster（即使已有 poster 也覆盖为 PNG）
+    var dataUrl = canvas.toDataURL('image/png');
+    if (dataUrl && dataUrl.indexOf('data:image/png') === 0) {
+      video.setAttribute('poster', dataUrl);
+    }
+
+    function roundedRect(c, x, y, w, h, rds) {
+      var r2 = Math.min(rds, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + r2, y);
+      c.lineTo(x + w - r2, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r2);
+      c.lineTo(x + w, y + h - r2);
+      c.quadraticCurveTo(x + w, y + h, x + w - r2, y + h);
+      c.lineTo(x + r2, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r2);
+      c.lineTo(x, y + r2);
+      c.quadraticCurveTo(x, y, x + r2, y);
+      c.closePath();
+    }
+  } catch (e) {
+    // 忽略
+  }
+})();
+
+// 去除整页缩放策略，改用紧凑排版（见 CSS）以适配常见桌面视口
+
+// 如果 poster.png 不存在，则回退到内置 SVG 或动态 PNG
+(function ensurePosterAvailable(){
+  try {
+    var video = document.querySelector('main .video-wrap .video');
+    if (!video) return;
+    var url = video.getAttribute('poster') || '';
+    if (!url || url.toLowerCase().indexOf('.png') === -1) return; // 非 png 无需检查
+    var img = new Image();
+    img.onload = function(){ /* ok */ };
+    img.onerror = function(){
+      // 回退到内置 SVG（本地存在），若仍失败，依赖上面的生成逻辑
+      video.setAttribute('poster', 'images/video-poster.svg');
+    };
+    img.src = url;
+  } catch(e) {
+    // 忽略
+  }
+})();
